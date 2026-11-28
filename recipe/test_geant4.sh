@@ -69,3 +69,23 @@ geant4-config --check-datasets
 cmake -G Ninja -B test-build -S test_cmake ${CMAKE_ARGS:-}
 cmake --build test-build
 ./test-build/geant4-conda-test
+
+# Patches 0003 and 0004: a system location searched before the environment that
+# also holds the development files of the dependencies must not be used by
+# find_package(Geant4), whether it is found through CMAKE_SYSTEM_PREFIX_PATH or
+# through a system pkg-config. Simulate one with links to the environment, put
+# first in CMAKE_SYSTEM_PREFIX_PATH, and with .pc files pointing there in the
+# default search path of pkg-config (PKG_CONFIG_LIBDIR). Linux only, as macOS
+# also searches the SDK.
+if [[ "$(uname)" == "Linux" ]]; then
+  fake_sys="${PWD}/fake-system-prefix"
+  mkdir -p "${fake_sys}/share/pkgconfig"
+  ln -s "${PREFIX}/include" "${fake_sys}/include"
+  ln -s "${PREFIX}/lib" "${fake_sys}/lib"
+  for pc in expat zlib freetype2 xerces-c x11 gl; do
+    sed "s|^prefix=.*|prefix=${fake_sys}|" "${PREFIX}/lib/pkgconfig/${pc}.pc" > "${fake_sys}/share/pkgconfig/${pc}.pc"
+  done
+  env -u CMAKE_PREFIX_PATH -u PKG_CONFIG_PATH PKG_CONFIG_LIBDIR="${fake_sys}/share/pkgconfig" \
+    cmake -G Ninja -B test-prefix-build -S test_cmake_prefix \
+    -DCMAKE_SYSTEM_PREFIX_PATH="${fake_sys}" -DFAKE_SYSTEM_PREFIX="${fake_sys}" -DEXPECT_PKG_CONFIG=ON
+fi
