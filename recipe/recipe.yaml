@@ -20,9 +20,14 @@ source:
   patches:
     - patches/0002-geant4-config-honour-dataset-env-vars.patch
     - patches/0003-g4tools-fix-m_barnch-typo.patch
+    # Without this, find_package(Geant4) takes the dependencies it refinds
+    # with CMake's find modules (expat, zlib, xerces-c, freetype, X11, and
+    # OpenGL) from /usr before the environment, when the system has their
+    # development files.
+    - patches/0004-geant4config-search-install-prefix-first.patch
 
 build:
-  number: 5
+  number: 6
   skip:
     - win
     # The global pinning carries one clhep per supported Geant4 release; build
@@ -160,6 +165,7 @@ outputs:
         files:
           recipe:
             - test_cmake/
+            - test_cmake_prefix/
     about:
       summary: Geant4 is a toolkit for the simulation of the passage of particles through matter.
 
