@@ -32,7 +32,7 @@ source:
     - patches/0003-geant4config-search-install-prefix-first.patch
 
 build:
-  number: 3
+  number: 4
   skip:
     - win
     # The global pinning carries one clhep per supported Geant4 release; build
@@ -207,6 +207,8 @@ outputs:
           - MACOSX_DEPLOYMENT_TARGET
           - MACOSX_SDK_VERSION
           - macos_machine
+          # Added to the variant on macOS by conda-forge CI.
+          - CONDA_BUILD_SYSROOT
       script:
         file: install_examples
     requirements:
