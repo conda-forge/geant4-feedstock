@@ -20,9 +20,17 @@ source:
   patches:
     - patches/0002-geant4-config-honour-dataset-env-vars.patch
     - patches/0003-g4tools-fix-m_barnch-typo.patch
+    # Without this, find_package(Geant4) takes the dependencies it refinds
+    # with CMake's find modules (expat, zlib, xerces-c, freetype, X11, and
+    # OpenGL) from /usr before the environment, when the system has their
+    # development files.
+    - patches/0004-geant4config-search-install-prefix-first.patch
+    # Also search the environment first through pkg-config, which some find
+    # modules (e.g. FindEXPAT) ask before CMAKE_SYSTEM_PREFIX_PATH.
+    - patches/0005-geant4config-search-prefix-first-pkg-config.patch
 
 build:
-  number: 5
+  number: 6
   skip:
     - win
     # The global pinning carries one clhep per supported Geant4 release; build
@@ -149,6 +157,7 @@ outputs:
             - ${{ stdlib('c') }}
             - cmake
             - ninja
+            - pkg-config
           run:
             - if: geant4_variant == "qt"
               then: qt-main
@@ -160,6 +169,7 @@ outputs:
         files:
           recipe:
             - test_cmake/
+            - test_cmake_prefix/
     about:
       summary: Geant4 is a toolkit for the simulation of the passage of particles through matter.
 
@@ -179,6 +189,8 @@ outputs:
           - MACOSX_DEPLOYMENT_TARGET
           - MACOSX_SDK_VERSION
           - macos_machine
+          # Added to the variant on macOS by conda-forge CI.
+          - CONDA_BUILD_SYSROOT
       script:
         file: install_examples
     requirements:

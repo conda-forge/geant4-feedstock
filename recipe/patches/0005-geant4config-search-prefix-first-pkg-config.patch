@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Burr <christopher.burr@cern.ch>
+Date: Sat, 28 Nov 2026 14:36:59 +0100
+Subject: [PATCH] Geant4Config.cmake: also search the install prefix first with
+ pkg-config
+
+Some of the find modules used to refind dependencies, e.g. FindEXPAT, ask
+pkg-config first and search the paths it reports before
+CMAKE_SYSTEM_PREFIX_PATH. Without a pkg-config in the environment, the
+system one reports /usr, so the system library is still taken, or rejected
+as too old.
+
+Put the installation prefix first in PKG_CONFIG_PATH while the dependencies
+are refound, and restore it afterwards.
+---
+ cmake/Templates/Geant4Config.cmake.in | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/cmake/Templates/Geant4Config.cmake.in b/cmake/Templates/Geant4Config.cmake.in
+index 46ea3cc..d60a387 100644
+--- a/cmake/Templates/Geant4Config.cmake.in
++++ b/cmake/Templates/Geant4Config.cmake.in
+@@ -222,6 +222,14 @@ list(INSERT CMAKE_MODULE_PATH 0 "${CMAKE_CURRENT_LIST_DIR}/Modules")
+ set(_geant4_saved_system_prefix_path "${CMAKE_SYSTEM_PREFIX_PATH}")
+ get_filename_component(_geant4_install_prefix "${_geant4_thisdir}/../.." ABSOLUTE)
+ list(INSERT CMAKE_SYSTEM_PREFIX_PATH 0 "${_geant4_install_prefix}")
++# Some find modules, e.g. FindEXPAT, ask pkg-config first and search the paths
++# it reports before CMAKE_SYSTEM_PREFIX_PATH, so do the same for pkg-config
++if(DEFINED ENV{PKG_CONFIG_PATH})
++  set(_geant4_saved_pkg_config_path "$ENV{PKG_CONFIG_PATH}")
++  set(ENV{PKG_CONFIG_PATH} "${_geant4_install_prefix}/lib/pkgconfig:${_geant4_install_prefix}/share/pkgconfig:$ENV{PKG_CONFIG_PATH}")
++else()
++  set(ENV{PKG_CONFIG_PATH} "${_geant4_install_prefix}/lib/pkgconfig:${_geant4_install_prefix}/share/pkgconfig")
++endif()
+ 
+ #-----------------------------------------------------------------------
+ # Data Resources
+@@ -767,6 +775,12 @@ set(Geant4_USE_FILE "${_geant4_thisdir}/UseGeant4.cmake")
+ list(REMOVE_AT CMAKE_MODULE_PATH 0)
+ set(CMAKE_SYSTEM_PREFIX_PATH "${_geant4_saved_system_prefix_path}")
+ unset(_geant4_saved_system_prefix_path)
++if(DEFINED _geant4_saved_pkg_config_path)
++  set(ENV{PKG_CONFIG_PATH} "${_geant4_saved_pkg_config_path}")
++  unset(_geant4_saved_pkg_config_path)
++else()
++  unset(ENV{PKG_CONFIG_PATH})
++endif()
+ unset(_geant4_install_prefix)
+ 
+ #-----------------------------------------------------------------------
