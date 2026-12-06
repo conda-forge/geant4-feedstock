@@ -35,7 +35,7 @@ source:
     - patches/0004-geant4config-search-prefix-first-pkg-config.patch
 
 build:
-  number: 4
+  number: 5
   skip:
     - win
     # The global pinning carries one clhep per supported Geant4 release; build
